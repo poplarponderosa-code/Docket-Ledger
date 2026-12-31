@@ -46,6 +46,7 @@ class InvoicePanel(QWidget):
         self.sample_client: Client | None = None
         self._loading = False
         self._skipped_labels: set[str] = set()
+        self._time_keys: list[str] = []
         self.save_timer = QTimer(self, singleShot=True, interval=1200, timeout=self._autosave)
         v = QVBoxLayout(self)
         v.setContentsMargins(0, 0, 0, 0)
@@ -319,6 +320,8 @@ class InvoicePanel(QWidget):
         logs = self.main.logs
         keys = [k for k in keys if k in logs]
         missing = [r for r in self.inv.log_refs if r.get("key") not in logs]
+        if {r.get("key") for r in self.inv.log_refs if r.get("key") in logs} == set(keys):
+            return
         self.inv.log_refs = missing + [{"key": k, "path": str(logs[k].path or ""), "title": logs[k].title}
                                        for k in sorted(keys, key=lambda k: logs[k].sort_time)]
         for k in keys:
@@ -642,7 +645,9 @@ class InvoicePanel(QWidget):
     def _rate_edited(self, item: QTableWidgetItem) -> None:
         if self._loading or item.column() != 2:
             return
-        key = item.data(Qt.ItemDataRole.UserRole)
+        if item.row() >= len(self._time_keys):
+            return
+        key = self._time_keys[item.row()]
         text = item.text().strip()
         if text:
             self.inv.category_rates[key] = text
@@ -712,6 +717,9 @@ class InvoicePanel(QWidget):
     def _show_time_table(self, times, client) -> None:
         present, missing = self.entries()
         self.time_box.setVisible(bool(present or missing))
+        if self.time_table.state() == QAbstractItemView.State.EditingState:
+            return
+        self._time_keys = [ct.key for ct in times]
         self._loading = True
         self.time_table.setRowCount(len(times))
         unpriced = []
@@ -727,7 +735,6 @@ class InvoicePanel(QWidget):
                 if c in (1, 2, 3):
                     it.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
                 self.time_table.setItem(i, c, it)
-            cells[2].setData(Qt.ItemDataRole.UserRole, ct.key)
             if price is None:
                 cells[2].setBackground(QColor(theme.current["edited"]))
                 cells[2].setToolTip("No rate for this category yet. Type one here.")
@@ -815,7 +822,7 @@ class InvoicePanel(QWidget):
     def _autosave(self) -> None:
         if not self.inv.sample and self._has_content():
             self.data.invoices.save(self.inv)
-            self.main.history_changed()
+            self.main.history.refresh()
 
     def save_now(self) -> None:
         if self.save_timer.isActive():

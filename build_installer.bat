@@ -5,10 +5,13 @@ echo.
 echo  Making the Docket Ledger installer. Close Docket Ledger first if it's running.
 echo.
 
+call find_python.bat
+if not defined PY goto :fail
+
 echo [1/3] Building DocketLedger.exe ...
-python -m pip install --upgrade pip >nul
-python -m pip install -r requirements.txt pyinstaller || goto :fail
-python -m PyInstaller --noconfirm --clean --windowed --name DocketLedger --icon assets\docket-ledger.ico --add-data "assets;assets" --collect-all pypdfium2 --collect-all pypdfium2_raw run.py || goto :fail
+%PY% -m pip install --upgrade pip >nul
+%PY% -m pip install -r requirements.txt pyinstaller || goto :fail
+%PY% -m PyInstaller --noconfirm --clean --windowed --name DocketLedger --icon assets\docket-ledger.ico --add-data "assets;assets" --collect-all pypdfium2 --collect-all pypdfium2_raw run.py || goto :fail
 if exist "dist\Docket Ledger" rmdir /s /q "dist\Docket Ledger"
 ren "dist\DocketLedger" "Docket Ledger" || goto :fail
 

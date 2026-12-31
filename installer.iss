@@ -8,7 +8,7 @@
 ; For a new version: change MyAppVersion below and __version__ in ledger\__init__.py.
 
 #define MyAppName "Docket Ledger"
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.0.1"
 #define MyAppPublisher "Docket"
 #define MyAppExeName "DocketLedger.exe"
 
